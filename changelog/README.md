@@ -47,6 +47,7 @@ Ejemplo: `2026-11-08-001-inicializacion.md`
 
 | Fecha | Entrada | Resumen |
 |---|---|---|
+| 2026-11-16 | [009-pruebas](2026-11-16-009-pruebas.md) | `docs/pruebas.md` con los resultados de pruebas; unitarias del guard para la sesión del cliente. |
 | 2026-11-16 | [008-app-drive-thru](2026-11-16-008-app-drive-thru.md) | App del drive thru: login, registro, perfil, ordenar por sucursal cercana, pago, QR y seguimiento del pedido; seed con cliente y ventas de muestra. |
 | 2026-11-16 | [007-ventanilla](2026-11-16-007-ventanilla.md) | Ventanilla (`/pickup`) en `apps/pos`: lee el QR con la cámara y marca el pedido como entregado. |
 | 2026-11-16 | [006-admin-ventas-dashboard](2026-11-16-006-admin-ventas-dashboard.md) | Gestión: consulta e impresión de comandas, detalle y pagos, gastos de mercadeo y dashboard con gráficas. |
