@@ -135,7 +135,7 @@ Detalle completo en `docs/arquitectura.md` y `docs/modelo-de-datos.md`.
 ## Arquitectura de front end planeada
 
 - Componentes en 3 niveles: **base** (botón, campo, tarjeta, modal, insignia, cargador) → **compuestos** (tarjeta de producto, ticket, tabla de catálogo con búsqueda e impresión, formulario, cola de comandas, visor QR, gráficas) → **vistas**.
-- Hooks: `useAuth`, `useComanda` (useReducer para agregar/aumentar/disminuir/eliminar + useMemo para totales), `useApi`, `useGeolocation`, `useOnlineStatus`, `useInstallPrompt`.
+- Hooks: `useAuth`, `useComanda` (useReducer para agregar/aumentar/disminuir/eliminar + useMemo para totales), `useGeolocation`, `useOnlineStatus`, `useInstallPrompt`; `api()` es una función por app (`src/lib/api.ts`).
 - `useContext` para sesión y comanda activa.
 
 ## PWA
@@ -190,12 +190,15 @@ API y base de datos (`apps/api`):
 - Copiar `apps/api/.env.example` a `apps/api/.env` y poner el `DATABASE_URL`. La API arranca sin BD: Prisma se conecta en la primera consulta.
 - `pnpm --filter @zarape/api <script>` con `prisma:validate`, `prisma:generate`, `prisma:migrate` (crea y aplica migraciones en desarrollo), `prisma:deploy` y `prisma:studio`.
 - Sin PostgreSQL instalado: `pnpm --filter @zarape/api exec prisma dev` levanta una base local y muestra su URL.
-- `pnpm --filter @zarape/api db:seed`: datos de prueba (menú y combos del plan de mercadeo, sucursales, empleados `admin` y `cocina`; contraseñas en `SEED_ADMIN_PASSWORD` / `SEED_KITCHEN_PASSWORD` o se imprimen una vez).
-- Auth: toda ruta de la API pide JWT salvo las marcadas con `@Public()`; `@Roles('ADMIN')` limita por rol (`apps/api/src/auth/decorators.ts`). En producción `JWT_SECRET` es obligatorio.
-- Pruebas e2e: corren con `TEST_DATABASE_URL` (si no, se saltan); crean y borran registros `e2e-` (Módulo I) y `e2eo-` (Módulo II), un archivo a la vez. `DATABASE_URL` acepta `?schema=` (app, seed y migraciones usan el mismo esquema).
+- `pnpm --filter @zarape/api db:seed`: datos de prueba (menú y combos del plan de mercadeo, sucursales, empleados `admin` y `cocina`, cliente `cliente`; contraseñas en `SEED_ADMIN_PASSWORD` / `SEED_KITCHEN_PASSWORD` / `SEED_CUSTOMER_PASSWORD` o se imprimen una vez).
+- `pnpm --filter @zarape/api db:demo`: tres semanas de ventas de muestra para el dashboard (corre una sola vez).
+- `prisma migrate dev` falla con la BD de `prisma dev` (no hay BD sombra): la migración se escribe a mano en `prisma/migrations/` y se aplica con `prisma:deploy`.
+- Auth: toda ruta de la API pide JWT salvo las marcadas con `@Public()`; `@Roles('ADMIN')` limita por rol y `@CustomerOnly()` la deja solo al cliente del drive thru (`apps/api/src/auth/decorators.ts`). Sin `@CustomerOnly()`, una ruta con sesión es solo de empleados. En producción `JWT_SECRET` es obligatorio.
+- Pruebas e2e: corren con `TEST_DATABASE_URL` (si no, se saltan); crean y borran registros `e2e-` (Módulo I), `e2eo-` (Módulo II) y `e2ed-` (Módulo III y dashboard), un archivo a la vez. `DATABASE_URL` acepta `?schema=` (app, seed y migraciones usan el mismo esquema).
 - Comandas y pagos: rutas y eventos del socket en `docs/arquitectura.md`. Tarjetas de prueba en `TEST_CARDS` (`packages/shared`).
-- En desarrollo, el admin manda `/api` y `/photos` a la API por el proxy de Vite; el pos también `/socket.io`.
-- Pantallas del pos: `/` kiosko, `/tickets` turnos (sin sesión) y `/kitchen` cocina (login de empleado). `?branch=<id>` fija la sucursal de la tableta.
+- En desarrollo, las tres apps mandan `/api` y `/photos` a la API por el proxy de Vite; pos y drive-thru también `/socket.io`.
+- Pantallas del pos: `/` kiosko, `/tickets` turnos (sin sesión), `/kitchen` cocina y `/pickup` ventanilla (login de empleado). `?branch=<id>` fija la sucursal de la tableta.
+- Pantallas del admin y del drive-thru: tablas en `docs/arquitectura.md`.
 
 Componentes de shadcn: `pnpm --filter @zarape/ui exec shadcn add <componente>` (quedan en `packages/ui/src/components`). Desde una app, el CLI agrega dependencias a esa app; mejor desde `packages/ui`.
 

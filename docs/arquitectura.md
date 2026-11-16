@@ -53,11 +53,11 @@ Código, rutas REST, base de datos y git en inglés (glosario en `docs/modelo-de
 | `foods`, `drinks` | Alimentos y bebidas: CRUD y búsqueda | RF04, RF05 |
 | `combos` | CRUD con componentes de alimentos y bebidas | RF06 |
 | `menu` | Menú y sucursales activas, sin sesión (`GET /api/menu`, `GET /api/menu/branches`) | RF07, RF08, RF19 |
-| `customers` | Clientes: registro y perfil del drive thru, baja por estatus | RF17 |
+| `customers` | Clientes del drive thru: registro, login, recordar contraseña, perfil y baja por estatus | RF16, RF17 |
 | `orders` | Comandas: crear al pagar, cambio de estatus, búsqueda, detalle, QR | RF09–RF11, RF15, RF19, RF20 |
 | `payments` | Pagos: simulador de pago en línea y búsqueda de pagos | RF12, RF13 |
 | `realtime` | Gateway Socket.IO | RF14, RF15 |
-| `dashboard` | Indicadores de ventas, canales, productos, operación y mercadeo | Lineamientos del profesor |
+| `dashboard` | Indicadores de ventas, canales, productos, operación, clientes y mercadeo; gastos de mercadeo | Lineamientos del profesor |
 | `files` | Subida de fotos (`POST /api/files/photos`, se sirven en `/photos`) | RF02, RF04, RF05, RF06 |
 
 ### Regla de eliminar (todos los catálogos)
@@ -72,6 +72,8 @@ El servicio cuenta los registros relacionados. Si hay **cero**, borra el registr
 | `KITCHEN` | Empleado (cocina) | Ver comandas y su detalle, cambiar estatus, leer QR en ventanilla. |
 | Comensal | Sin cuenta | Kiosko: menú, comanda y pago. |
 | Cliente (`customer`) | Cliente | Drive thru: perfil, ordenar, revisar pedido. |
+
+Dos tipos de sesión, cada una con su JWT (`kind: 'EMPLOYEE'` o `'CUSTOMER'`). Una ruta con `@CustomerOnly()` es solo del cliente; cualquier otra ruta con sesión es solo de empleados, y `@Roles()` limita además por rol.
 
 ## Flujo de una comanda
 
@@ -124,8 +126,23 @@ sequenceDiagram
 | `GET /api/orders` | `ADMIN`, `KITCHEN` | Búsqueda por `from`/`to` (AAAA-MM-DD), `minTotal`/`maxTotal`, `status` (varios con coma), `branchId`, `channel` (RDF1002). |
 | `GET /api/orders/:id` | `ADMIN`, `KITCHEN` | Detalle (RDF1102). |
 | `PATCH /api/orders/:id/status` | `ADMIN`, `KITCHEN` | `IN_KITCHEN`, `READY`, `DELIVERED` o `CANCELLED`, respetando el flujo. `PAID` solo lo pone el pago. |
+| `POST /api/orders/drive-thru` | Cliente | Pedido del drive thru con `{ branchId, items, cvv }` (tarjeta guardada) o `{ branchId, items, card }` (otra tarjeta). Responde `{ order, payment }`. |
+| `GET /api/orders/mine` | Cliente | Sus pedidos pagados, con detalle, sucursal, calificación y token del QR (RF20). |
+| `POST /api/orders/mine/:id/rating` | Cliente | Califica un pedido entregado: `{ stars, comment? }`. |
 | `GET /api/payments` | `ADMIN` | Búsqueda por `from`/`to`, `minAmount`/`maxAmount`, `status` (RDF130102). |
 
+### Rutas del cliente, dashboard y mercadeo
+
+| Ruta | Quién | Qué hace |
+|---|---|---|
+| `POST /api/customers` | Público | Registro (RF17): acceso, datos personales, tarjeta y su dirección. Responde `{ token, customer }`. |
+| `POST /api/customers/login` | Público | Login del cliente (RF16). |
+| `POST /api/customers/password-recovery` | Público | Recordar contraseña: `{ username, phone, last4, newPassword }`. El perfil no tiene correo; la identidad se confirma con esos datos. |
+| `GET` / `PATCH` / `DELETE /api/customers/me` | Cliente | Ver el perfil, modificar todo excepto el ID (RDF1701) y darse de baja (RDF1702: solo cambia el estatus). |
+| `GET /api/dashboard` | `ADMIN` | Indicadores del periodo (`from`, `to`, `branchId`). Sin fechas: últimos 30 días. |
+| `GET` / `POST /api/marketing-expenses`, `PATCH` / `DELETE /api/marketing-expenses/:id` | `ADMIN` | Gastos de mercadeo por campaña. |
+
+La contraseña del cliente sigue RF17 (`passwordError` en `packages/shared`): 12 caracteres, empieza con letra, con mayúsculas, minúsculas, números y uno de `* $ _`.
 Los días de las búsquedas y el turno diario usan la hora local de León (UTC−6).
 
 ### Pantallas de `apps/pos`
@@ -136,7 +153,25 @@ Los días de las búsquedas y el turno diario usan la hora local de León (UTC�
 | `/tickets` | Pantalla del restaurante, sin sesión | Turnos en preparación y listos; canta el turno listo con sonido. |
 | `/kitchen` | `ADMIN`, `KITCHEN` | Cola de cocina por estado. |
 
+| `/pickup` | `ADMIN`, `KITCHEN` | Ventanilla: lee el QR del pedido con la cámara y lo marca entregado (RF20). |
+
 Cada tableta guarda su sucursal (`?branch=<id>` la cambia).
+
+### Pantallas de `apps/admin`
+
+Catálogos (`/branches`, `/employees`, `/foods`, `/drinks`, `/combos`, `/categories`) y ventas: `/dashboard`, `/orders` (RDF1002), `/orders/:id` (RDF1102), `/payments` (RDF130102) y `/marketing`. Todas las consultas se imprimen.
+
+### Pantallas de `apps/drive-thru`
+
+| Ruta | Qué es |
+|---|---|
+| `/login`, `/register`, `/recover` | Entrar, registrarse y recordar contraseña (RF16, RF17). |
+| `/` | Saludo por horario y nombre, pedido en curso y menú: Perfil, Ordenar, Revisar pedido (RF18). |
+| `/order` | Sucursales por cercanía (Geolocation), menú por categorías, ticket, pago y QR (RF19). |
+| `/orders`, `/orders/:id` | Pedidos del cliente; el detalle trae el QR, el estatus en vivo y la calificación (RF20). |
+| `/profile` | Perfil, cerrar sesión y darse de baja (RF17). |
+
+Sin conexión: el menú y las sucursales se ven (stale-while-revalidate); perfil, pedidos y pago van solo por red y la pantalla avisa.
 
 ## Pagos y datos de tarjeta
 
@@ -144,6 +179,7 @@ El pago es un **simulador**. RF13 y RF17 piden registrar número de tarjeta, ven
 
 - El número completo y el CVV se **validan** al capturarlos (formato, Luhn, vencimiento) pero **no se guardan**.
 - Se guardan: titular, marca, **últimos 4 dígitos**, mes y año de vencimiento, monto, fecha, estatus y una referencia simulada.
+- En el drive thru se paga con la tarjeta guardada: como su número no se guarda, solo se pide el CVV y, si no está vencida, se aprueba. También se puede pagar con otra tarjeta completa.
 - Tarjetas de prueba (`TEST_CARDS` en `packages/shared`): `4242 4242 4242 4242` aprueba; `4000 0000 0000 0002` (rechazada por el banco) y `4000 0000 0000 9995` (sin fondos) rechazan. Cualquier otro número que pase Luhn se aprueba.
 - La validación (`cardError`) vive en `packages/shared`: el front avisa al capturar y la API vuelve a validar.
 

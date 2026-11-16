@@ -114,6 +114,7 @@ erDiagram
         string last_name
         string phone
         enum status
+        timestamptz created_at
     }
     PAYMENT_METHOD {
         int id PK
