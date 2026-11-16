@@ -1,10 +1,11 @@
-import { CarIcon, ClockIcon, SignOutIcon, StorefrontIcon, WifiSlashIcon } from '@phosphor-icons/react';
+import { CarIcon, ClockIcon, QrCodeIcon, SignOutIcon, StorefrontIcon, WifiSlashIcon } from '@phosphor-icons/react';
 import { Button } from '@zarape/ui/components/button';
 import { ORDER_STATUS } from '@zarape/ui/components/order-status';
 import { Skeleton } from '@zarape/ui/components/skeleton';
 import { cn } from '@zarape/ui/lib/utils';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { BranchPicker } from '@/components/BranchPicker';
 import { api, ApiError } from '@/lib/api';
 import { storedBranchId } from '@/lib/branch';
@@ -87,6 +88,12 @@ function KitchenQueue({ branchId }: { branchId: number }) {
           </p>
         )}
         <div className="ml-auto flex items-center gap-3">
+          <Button asChild variant="outline" size="lg">
+            <Link to="/pickup">
+              <QrCodeIcon weight="bold" data-icon="inline-start" />
+              Ventanilla
+            </Link>
+          </Button>
           <span className="font-semibold">{employee?.username}</span>
           <Button variant="outline" size="lg" onClick={logout}>
             <SignOutIcon weight="bold" data-icon="inline-start" />

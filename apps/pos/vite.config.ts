@@ -46,6 +46,7 @@ export default defineConfig({
         shortcuts: [
           { name: 'Cocina', url: '/kitchen' },
           { name: 'Turnos', url: '/tickets' },
+          { name: 'Ventanilla', url: '/pickup' },
         ],
         // PNG para instalar (Chrome los pide en 192 y 512); el SVG queda para pantallas grandes
         icons: [

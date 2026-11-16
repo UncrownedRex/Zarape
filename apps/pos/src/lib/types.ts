@@ -51,6 +51,10 @@ export interface Order {
   channel: Channel;
   status: OrderStatus;
   branchId: number;
+  branch: { id: number; name: string; address: string };
+  /** Cliente del drive thru; 
+ull en el kiosko. */
+  customerName: string | null;
   subtotal: number;
   tax: number;
   total: number;
