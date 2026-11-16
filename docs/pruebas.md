@@ -37,16 +37,23 @@ También pasan `pnpm typecheck`, `pnpm lint` y `pnpm build` (las tres apps gener
 
 ## Pruebas funcionales en navegador
 
-Recorridas a mano en Chrome contra la API local:
+Recorrido automático con Playwright sobre Chrome, contra la API local (teléfono de 412 px para el drive thru, tableta para el pos). Sin errores en consola.
 
-| Flujo | Resultado |
-|---|---|
-| Cocina: una comanda nueva avanza de Nuevas a En cocina con un toque | Pasa |
-| Turnos: al marcar lista entra la carta con "¡Lotería!" y el turno pasa a Listos | Pasa |
-| Gestión: consulta de comandas y dashboard con ventas de muestra | Pasa |
-| Drive thru: pantallas de entrar y de recordar contraseña | Pasa |
+| Flujo | Requerimiento | Resultado |
+|---|---|---|
+| Login con datos incorrectos: "Usuario o contraseña incorrectos." | RF16 | Pasa |
+| Login correcto: saludo por horario y nombre | RF16 | Pasa |
+| Sucursales de la más cercana a la más lejana (ubicación simulada en el centro de León: primero Centro) | RF19 | Pasa |
+| Menú por categorías, agregar, ticket con total, IVA y total a pagar | RF19 | Pasa |
+| Pago con la tarjeta guardada y QR de la compra | RF19 | Pasa |
+| Lista de pedidos y perfil | RF17, RF20 | Pasa |
+| Cocina: login del personal; el pedido avanza de Nuevas a En cocina y a Listas | RF15 | Pasa |
+| El cliente ve "¡Lotería! La 003 ya está lista" sin recargar | RF14, RF20 | Pasa |
+| Ventanilla: la cámara lee el QR del cliente, abre el pedido y "Entregar" lo deja entregado | RF20 | Pasa |
+| El cliente ve "Entregado" sin recargar y califica con 5 estrellas | RF20 | Pasa |
 
+Recorridas a mano en Chrome: cocina y pantalla de turnos (carta de "¡Lotería!"), consulta de comandas y dashboard de gestión con ventas de muestra.
 ## Pendiente
 
 - Auditoría Lighthouse de las tres apps (meta: 90 o más en rendimiento y accesibilidad) sobre la versión desplegada.
-- Recorrido en teléfono real: ubicación (sucursal cercana), cámara de ventanilla e instalación de la PWA.
+- Recorrido en teléfono y tableta reales: permiso de ubicación, cámara física de la ventanilla e instalación de la PWA (en las pruebas la ubicación y la cámara son simuladas).
