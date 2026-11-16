@@ -1,24 +1,31 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { calculateOrder, canChangeStatus, cardError } from '@zarape/shared';
+import { calculateOrder, canChangeStatus, cardError, isCardExpired } from '@zarape/shared';
 import { toNumber } from '../common/decimals.js';
 import { dayRange, localDay, numberRange } from '../common/local-day.js';
 import { Prisma } from '../generated/prisma/client.js';
-import type { ProductType } from '../generated/prisma/enums.js';
+import type { Channel, ProductType } from '../generated/prisma/enums.js';
 import type { CardDto } from '../payments/dto.js';
-import { simulatePayment } from '../payments/simulator.js';
+import { simulatePayment, simulateSavedPayment, type SimulatedPayment } from '../payments/simulator.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 import type {
+  CreateDriveThruOrderDto,
   CreateOrderDto,
   OrderDto,
   OrderItemInputDto,
   OrderPaymentDto,
   OrderQueryDto,
+  RateOrderDto,
   StaffStatus,
   TicketsDto,
 } from './dto.js';
 
-const WITH_ITEMS = { items: { orderBy: { id: 'asc' } } } as const;
+const WITH_ITEMS = {
+  items: { orderBy: { id: 'asc' } },
+  branch: { select: { id: true, name: true, address: true } },
+  customer: { select: { firstName: true, lastName: true } },
+  rating: { select: { stars: true, comment: true } },
+} as const;
 type OrderRow = Prisma.OrderGetPayload<{ include: typeof WITH_ITEMS }>;
 
 const STATUS_LABEL: Record<string, string> = {
@@ -38,6 +45,9 @@ function toDto(order: OrderRow): OrderDto {
     channel: order.channel,
     status: order.status,
     branchId: order.branchId,
+    branch: order.branch,
+    customerName: order.customer ? `${order.customer.firstName} ${order.customer.lastName}` : null,
+    rating: order.rating,
     subtotal: toNumber(order.subtotal),
     tax: toNumber(order.tax),
     total: toNumber(order.total),
@@ -71,41 +81,64 @@ export class OrdersService {
    */
   async create(dto: CreateOrderDto): Promise<OrderPaymentDto> {
     this.ensureCard(dto.card);
-    const branch = await this.prisma.branch.findUnique({ where: { id: dto.branchId }, select: { status: true } });
-    if (branch?.status !== 'ACTIVE') throw new BadRequestException('Esa sucursal no está disponible.');
-
-    const { lines, subtotal, tax, total } = calculateOrder(await this.priceLines(dto.items));
-    const order = await this.prisma.order.create({
-      data: {
-        channel: 'KIOSK',
-        branchId: dto.branchId,
-        subtotal,
-        tax,
-        total,
-        items: {
-          create: lines.map((line) => ({
-            type: line.type,
-            foodId: line.type === 'FOOD' ? line.productId : null,
-            drinkId: line.type === 'DRINK' ? line.productId : null,
-            comboId: line.type === 'COMBO' ? line.productId : null,
-            name: line.name,
-            quantity: line.quantity,
-            unitPrice: line.unitPrice,
-            lineTotal: line.lineTotal,
-          })),
-        },
-      },
-      include: WITH_ITEMS,
-    });
-    return this.charge(order, dto.card);
+    const order = await this.open('KIOSK', null, dto.branchId, dto.items);
+    return this.charge(order, simulatePayment(dto.card));
   }
 
+  /**
+   * Pedido del drive thru (RF19). Se cobra a la tarjeta guardada del cliente (con su CVV)
+   * o a otra tarjeta completa.
+   */
+  async createDriveThru(customerId: number, dto: CreateDriveThruOrderDto): Promise<OrderPaymentDto> {
+    const customer = await this.prisma.customer.findUnique({ where: { id: customerId }, include: { paymentMethod: true } });
+    if (customer?.status !== 'ACTIVE' || !customer.paymentMethod) {
+      throw new BadRequestException('Completa tu perfil para ordenar.');
+    }
+
+    let payment: SimulatedPayment;
+    if (dto.card) {
+      this.ensureCard(dto.card);
+      payment = simulatePayment(dto.card);
+    } else {
+      const saved = customer.paymentMethod;
+      if (!dto.cvv) throw new BadRequestException(['Escribe el CVV de tu tarjeta.']);
+      if (isCardExpired(saved.expMonth, saved.expYear)) {
+        throw new BadRequestException(['Tu tarjeta guardada está vencida. Actualízala en tu perfil.']);
+      }
+      payment = simulateSavedPayment(saved);
+    }
+
+    const order = await this.open('DRIVE_THRU', customerId, dto.branchId, dto.items);
+    return this.charge(order, payment);
+  }
+
+  /** RF20: pedidos del cliente, del más nuevo al más viejo. Los que no se pagaron no aparecen. */
+  async mine(customerId: number): Promise<OrderDto[]> {
+    const orders = await this.prisma.order.findMany({
+      where: { customerId, status: { not: 'PENDING' } },
+      include: WITH_ITEMS,
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+    });
+    return orders.map(toDto);
+  }
+
+  /** Calificación de un pedido entregado; el cliente puede cambiarla. */
+  async rate(customerId: number, id: number, dto: RateOrderDto): Promise<OrderDto> {
+    const order = await this.prisma.order.findFirst({ where: { id, customerId }, select: { status: true } });
+    if (!order) throw new NotFoundException('No encontramos ese pedido.');
+    if (order.status !== 'DELIVERED') throw new ConflictException('Podrás calificar cuando recojas tu pedido.');
+
+    const rating = { stars: dto.stars, comment: dto.comment ?? null };
+    await this.prisma.rating.upsert({ where: { orderId: id }, create: { orderId: id, ...rating }, update: rating });
+    return toDto(await this.existing(id));
+  }
   /** Reintento de pago de una comanda que quedó `PENDING` (pago rechazado). */
   async pay(qrToken: string, card: CardDto): Promise<OrderPaymentDto> {
     this.ensureCard(card);
     const order = await this.byToken(qrToken);
     if (order.status !== 'PENDING') throw new ConflictException(`La comanda ya está ${STATUS_LABEL[order.status]}.`);
-    return this.charge(order, card);
+    return this.charge(order, simulatePayment(card));
   }
 
   /** Comanda por el token de su QR (ticket del comensal, lectura en ventanilla). */
@@ -172,6 +205,42 @@ export class OrdersService {
     return { preparing: numbers(false), ready: numbers(true) };
   }
 
+  /** Crea la comanda `PENDING` con nombres y precios de la BD (nunca los del cliente). */
+  private async open(
+    channel: Channel,
+    customerId: number | null,
+    branchId: number,
+    items: OrderItemInputDto[],
+  ): Promise<OrderRow> {
+    const branch = await this.prisma.branch.findUnique({ where: { id: branchId }, select: { status: true } });
+    if (branch?.status !== 'ACTIVE') throw new BadRequestException('Esa sucursal no está disponible.');
+
+    const { lines, subtotal, tax, total } = calculateOrder(await this.priceLines(items));
+    return this.prisma.order.create({
+      data: {
+        channel,
+        customerId,
+        branchId,
+        subtotal,
+        tax,
+        total,
+        items: {
+          create: lines.map((line) => ({
+            type: line.type,
+            foodId: line.type === 'FOOD' ? line.productId : null,
+            drinkId: line.type === 'DRINK' ? line.productId : null,
+            comboId: line.type === 'COMBO' ? line.productId : null,
+            name: line.name,
+            quantity: line.quantity,
+            unitPrice: line.unitPrice,
+            lineTotal: line.lineTotal,
+          })),
+        },
+      },
+      include: WITH_ITEMS,
+    });
+  }
+
   private ensureCard(card: CardDto): void {
     const error = cardError(card);
     if (error) throw new BadRequestException([error]);
@@ -204,9 +273,9 @@ export class OrdersService {
     });
   }
 
-  /** Corre el simulador y guarda el pago. Aprobado: la comanda pasa a `PAID` con su turno. */
-  private async charge(order: OrderRow, card: CardDto): Promise<OrderPaymentDto> {
-    const { status, message, ...stored } = simulatePayment(card);
+  /** Guarda el resultado del simulador. Aprobado: la comanda pasa a `PAID` con su turno. */
+  private async charge(order: OrderRow, simulated: SimulatedPayment): Promise<OrderPaymentDto> {
+    const { status, message, ...stored } = simulated;
     const payment = { orderId: order.id, amount: order.total, status, ...stored };
     const result = { status, message, brand: stored.brand, last4: stored.last4, reference: stored.reference };
 
