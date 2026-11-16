@@ -1,6 +1,12 @@
-import type { Channel, OrderStatus, PaymentStatus, ProductType } from '@zarape/shared';
+import type { Channel, OrderStatus, PaymentStatus, ProductType, Role } from '@zarape/shared';
 
 /** Respuestas de la API (docs/arquitectura.md, Swagger en /api/docs). */
+
+export interface SessionEmployee {
+  id: number;
+  username: string;
+  role: Role;
+}
 
 export interface MenuProduct {
   id: number;
@@ -50,7 +56,15 @@ export interface Order {
   total: number;
   createdAt: string;
   paidAt: string | null;
+  readyAt: string | null;
+  deliveredAt: string | null;
   items: OrderItem[];
+}
+
+/** RF14: turnos de hoy. */
+export interface Tickets {
+  preparing: number[];
+  ready: number[];
 }
 
 export interface OrderPayment {

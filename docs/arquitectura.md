@@ -108,6 +108,7 @@ sequenceDiagram
 
 - Salas: `branch:{id}:kitchen`, `branch:{id}:tickets`, `order:{qrToken}`.
 - La sala de cocina exige el JWT de un empleado en el handshake. Turnos y `order:{qrToken}` son solo de lectura.
+- Los guards globales (JWT y roles) leen cabeceras HTTP: cada mensaje del gateway va con `@Public()` y revisa él mismo lo que necesite.
 - El socket solo **avisa**: la fuente de verdad es REST. Al reconectar, cada pantalla vuelve a pedir su lista por REST.
 - El cliente entra a una sala con `join` (`{ room: 'kitchen' | 'tickets' | 'order', branchId?, qrToken? }`) y recibe `{ ok }`. Para cocina manda su JWT en `auth.token` del handshake.
 - Un solo evento, `order:changed` (`{ id, ticketNumber, status }`), llega a las tres salas de la comanda cuando se paga o cambia de estatus.
@@ -126,6 +127,16 @@ sequenceDiagram
 | `GET /api/payments` | `ADMIN` | Búsqueda por `from`/`to`, `minAmount`/`maxAmount`, `status` (RDF130102). |
 
 Los días de las búsquedas y el turno diario usan la hora local de León (UTC−6).
+
+### Pantallas de `apps/pos`
+
+| Ruta | Quién | Qué es |
+|---|---|---|
+| `/` | Comensal, sin sesión | Kiosko: menú, comanda, pago y turno con QR. |
+| `/tickets` | Pantalla del restaurante, sin sesión | Turnos en preparación y listos; canta el turno listo con sonido. |
+| `/kitchen` | `ADMIN`, `KITCHEN` | Cola de cocina por estado. |
+
+Cada tableta guarda su sucursal (`?branch=<id>` la cambia).
 
 ## Pagos y datos de tarjeta
 
