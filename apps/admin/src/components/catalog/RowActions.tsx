@@ -23,12 +23,15 @@ export function RowActions({
   label,
   deletePath,
   inactive,
+  warning,
   onEdit,
   onDeleted,
 }: {
   label: string;
   deletePath: string;
   inactive: boolean;
+  /** Texto de la confirmación cuando no aplica la regla de baja (p. ej. gastos, que siempre se borran). */
+  warning?: string;
   onEdit: () => void;
   onDeleted: () => void;
 }) {
@@ -75,7 +78,9 @@ export function RowActions({
             </AlertDialogMedia>
             <AlertDialogTitle>¿Eliminar {label}?</AlertDialogTitle>
             <AlertDialogDescription>
-              {inactive
+              {warning
+                ? warning
+                : inactive
                 ? 'Ya está dado de baja. Si ya no tiene registros relacionados, se borra para siempre.'
                 : 'Si no tiene registros relacionados se borra para siempre. Si los tiene, solo se da de baja y puedes reactivarlo después.'}
             </AlertDialogDescription>

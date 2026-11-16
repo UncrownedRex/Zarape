@@ -19,7 +19,7 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '@/auth/session';
-import { CATALOG_MENU, type MenuItem, SUPPORT_MENU } from './menu';
+import { CATALOG_MENU, type MenuItem, SALES_MENU, SUPPORT_MENU } from './menu';
 
 /** Elemento activo: maíz con tinta, como la carta elegida sobre la mesa. */
 const ACTIVE = "data-[active=true]:bg-maiz! data-[active=true]:text-tinta!";
@@ -69,6 +69,16 @@ export function AppShell() {
                     </NavLink>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+          <SidebarGroup>
+            <SidebarGroupLabel>Ventas</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {SALES_MENU.map((o) => (
+                  <NavItem key={o.path} item={o} />
+                ))}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>

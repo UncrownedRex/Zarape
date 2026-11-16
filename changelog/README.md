@@ -47,6 +47,8 @@ Ejemplo: `2026-11-08-001-inicializacion.md`
 
 | Fecha | Entrada | Resumen |
 |---|---|---|
+| 2026-11-16 | [006-admin-ventas-dashboard](2026-11-16-006-admin-ventas-dashboard.md) | Gestión: consulta e impresión de comandas, detalle y pagos, gastos de mercadeo y dashboard con gráficas. |
+| 2026-11-16 | [005-api-drive-thru-dashboard](2026-11-16-005-api-drive-thru-dashboard.md) | API del Módulo III (registro, login, perfil, pedido del drive thru, calificación) y del dashboard con gastos de mercadeo. |
 | 2026-11-16 | [004-cocina-y-turnos](2026-11-16-004-cocina-y-turnos.md) | Cocina (`/kitchen`) y pantalla de turnos (`/tickets`) en `apps/pos`: columnas por estado, aviso en vivo, campana y carta de "¡Lotería!". |
 | 2026-11-16 | [003-socket-join-publico](2026-11-16-003-socket-join-publico.md) | El `join` del socket ya responde: el guard global de JWT lo bloqueaba. Prueba e2e del socket. |
 | 2026-11-16 | [002-kiosko](2026-11-16-002-kiosko.md) | Kiosko en `apps/pos`: menú en cartas, comanda tipo ticket, pago simulado, turno con QR y menú disponible sin conexión. |
