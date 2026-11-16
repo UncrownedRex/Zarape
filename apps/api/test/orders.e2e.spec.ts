@@ -5,10 +5,12 @@
  * y se borra al final.
  */
 import 'dotenv/config';
+import type { AddressInfo } from 'node:net';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { TEST_CARDS } from '@zarape/shared';
 import bcrypt from 'bcryptjs';
+import { io, type Socket } from 'socket.io-client';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -288,6 +290,33 @@ describe.skipIf(!TEST_DB_URL)('Módulo II · En sitio (e2e)', () => {
         expect(today[0]).not.toHaveProperty('cvv');
         expect(await mine('to=2020-01-01')).toEqual([]);
         expect(await mine('status=DECLINED')).toHaveLength(1);
+      });
+    });
+
+    describe('RF14, RF15 · tiempo real', () => {
+      it('turnos entra sin sesión, cocina solo con JWT de empleado, y el pago avisa a las dos salas', async () => {
+        await app.listen(0);
+        const { port } = app.getHttpServer().address() as AddressInfo;
+        const connect = (token?: string) =>
+          io(`http://localhost:${port}`, { auth: { token }, transports: ['websocket'], forceNew: true });
+        const guest = connect();
+        const staff = connect(kitchen);
+        try {
+          expect(await guest.emitWithAck('join', { room: 'tickets', branchId })).toEqual({ ok: true });
+          expect(await guest.emitWithAck('join', { room: 'kitchen', branchId })).toEqual({ ok: false });
+          expect(await guest.emitWithAck('join', { room: 'tickets' })).toEqual({ ok: false });
+          expect(await staff.emitWithAck('join', { room: 'kitchen', branchId })).toEqual({ ok: true });
+
+          const heard = (socket: Socket) => new Promise((resolve) => socket.once('order:changed', resolve));
+          const [atTickets, atKitchen] = [heard(guest), heard(staff)];
+          const { body } = await order().expect(201);
+          const event = { id: body.order.id, ticketNumber: body.order.ticketNumber, status: 'PAID' };
+          expect(await atTickets).toEqual(event);
+          expect(await atKitchen).toEqual(event);
+        } finally {
+          guest.close();
+          staff.close();
+        }
       });
     });
   });
