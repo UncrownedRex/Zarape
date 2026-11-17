@@ -47,6 +47,7 @@ Ejemplo: `2026-11-08-001-inicializacion.md`
 
 | Fecha | Entrada | Resumen |
 |---|---|---|
+| 2026-11-16 | [012-lighthouse-admin-pos](2026-11-16-012-lighthouse-admin-pos.md) | Lighthouse de gestión y del pos en local: 100 en rendimiento y en accesibilidad. |
 | 2026-11-16 | [011-lighthouse-drive-thru](2026-11-16-011-lighthouse-drive-thru.md) | Lighthouse del drive thru en local: rendimiento 96, accesibilidad 100. |
 | 2026-11-16 | [010-pruebas-navegador](2026-11-16-010-pruebas-navegador.md) | Recorrido automático en navegador del drive thru, cocina y ventanilla (lectura real del QR): todo pasa. |
 | 2026-11-16 | [009-pruebas](2026-11-16-009-pruebas.md) | `docs/pruebas.md` con los resultados de pruebas; unitarias del guard para la sesión del cliente. |

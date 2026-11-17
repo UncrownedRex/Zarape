@@ -55,13 +55,15 @@ Recorrido automático con Playwright sobre Chrome, contra la API local (teléfon
 Recorridas a mano en Chrome: cocina y pantalla de turnos (carta de "¡Lotería!"), consulta de comandas y dashboard de gestión con ventas de muestra.
 ## Lighthouse
 
-Sobre el build de producción servido en local (`pnpm --filter @zarape/<app> preview`), Lighthouse 13.6, modo móvil. Meta: 90 o más.
+Sobre el build de producción servido en local (`pnpm --filter @zarape/<app> preview`), Lighthouse 13.6. Drive thru en modo móvil; gestión y pos en escritorio (intranet y tableta). Meta: 90 o más.
 
 | App | Página | Rendimiento | Accesibilidad | LCP | TBT | CLS |
 |---|---|---|---|---|---|---|
 | Drive thru | `/login` | 96 | 100 | 2.6 s | 80 ms | 0.026 |
+| Gestión | `/login` | 100 | 100 | 0.7 s | 0 ms | 0 |
+| Pos (kiosko) | `/?branch=1` | 100 | 100 | 0.6 s | 0 ms | 0.001 |
 
 ## Pendiente
 
-- Lighthouse de gestión y del pos, y repetir las tres sobre la versión desplegada.
+- Repetir Lighthouse sobre la versión desplegada (HTTPS y red real) y en pantallas con sesión.
 - Recorrido en teléfono y tableta reales: permiso de ubicación, cámara física de la ventanilla e instalación de la PWA (en las pruebas la ubicación y la cámara son simuladas).
