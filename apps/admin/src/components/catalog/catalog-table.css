@@ -1,0 +1,98 @@
+@media screen {
+  .catalog-results {
+    overflow: hidden;
+    border: 2px solid var(--tinta);
+    border-radius: var(--radius-carta);
+    background: var(--carta);
+    box-shadow: 0 3px 0 var(--linea);
+  }
+
+  .catalog-results::before {
+    display: block;
+    height: 5px;
+    background: linear-gradient(to right,
+      var(--chile) 0 15%, var(--maiz) 15% 29%, var(--carta) 29% 33%,
+      var(--jarra) 33% 49%, var(--carta) 49% 53%, var(--nopal) 53% 69%,
+      var(--rosa) 69% 82%, var(--maiz) 82% 94%, var(--chile) 94%);
+    content: "";
+  }
+
+  .catalog-results thead tr {
+    background: var(--mesa);
+  }
+
+  .catalog-results th {
+    height: 2.75rem;
+    padding-inline: 0.875rem;
+    color: var(--carta);
+    font-weight: 650;
+  }
+
+  .catalog-results th:first-child {
+    color: var(--maiz);
+  }
+
+  .catalog-results td {
+    padding-inline: 0.875rem;
+  }
+
+  .catalog-results tbody tr {
+    transition: background-color 160ms ease;
+  }
+
+  .catalog-results tbody tr:nth-child(even) {
+    background: color-mix(in srgb, var(--papel) 65%, var(--carta));
+  }
+
+  .catalog-results tbody tr:focus-within {
+    background: color-mix(in srgb, var(--maiz) 23%, var(--carta));
+  }
+
+  .catalog-record-id {
+    display: inline-grid;
+    min-width: 2rem;
+    min-height: 1.75rem;
+    place-items: center;
+    padding-inline: 0.375rem;
+    border: 1px solid var(--tinta);
+    border-radius: var(--radius-sm);
+    background: var(--carta);
+    color: var(--tinta);
+    font-weight: 650;
+  }
+
+  .catalog-results tr:focus-within .catalog-record-id {
+    background: var(--maiz);
+  }
+
+  .catalog-results td img {
+    border: 1px solid var(--tinta);
+    box-shadow: 0 2px 0 var(--linea);
+  }
+
+  .catalog-row-actions button[data-variant="ghost"] {
+    border-color: var(--linea);
+    background: var(--carta);
+  }
+
+  .catalog-row-actions button[data-variant="ghost"]:is(:hover, :focus-visible) {
+    border-color: var(--tinta);
+    background: var(--maiz);
+  }
+}
+
+@media screen and (hover: hover) {
+  .catalog-results tbody tr:hover {
+    background: color-mix(in srgb, var(--maiz) 23%, var(--carta));
+  }
+
+  .catalog-results tr:hover .catalog-record-id {
+    background: var(--maiz);
+  }
+}
+
+@media screen and (prefers-reduced-motion: reduce) {
+  .catalog-results tbody tr {
+    transition: none;
+  }
+}

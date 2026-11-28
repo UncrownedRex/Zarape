@@ -4,8 +4,9 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@z
 import { Skeleton } from '@zarape/ui/components/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@zarape/ui/components/table';
 import { cn } from '@zarape/ui/lib/utils';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import type { ReactNode } from 'react';
+import './catalog-table.css';
 
 export interface Column<T> {
   header: string;
@@ -25,6 +26,8 @@ interface Props<T> {
 
 /** Tabla de resultados de búsqueda. Lo que no debe salir en papel lleva `print:hidden`. */
 export function CatalogTable<T extends { id: number }>({ columns, rows, loading, error, actions, emptyMessage }: Props<T>) {
+  const reducedMotion = useReducedMotion();
+
   if (error) {
     return (
       <Alert variant="destructive">
@@ -50,18 +53,18 @@ export function CatalogTable<T extends { id: number }>({ columns, rows, loading,
   }
 
   return (
-    <div className="rounded-lg border bg-card print:rounded-none print:border-0">
+    <div className="catalog-results">
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="w-14">ID</TableHead>
+            <TableHead scope="col" className="w-14">ID</TableHead>
             {columns.map((c) => (
-              <TableHead key={c.header} className={c.className}>
+              <TableHead key={c.header} scope="col" className={c.className}>
                 {c.header}
               </TableHead>
             ))}
             {actions && (
-              <TableHead className="w-0 text-right print:hidden">
+              <TableHead scope="col" className="w-0 text-right print:hidden">
                 <span className="sr-only">Acciones</span>
               </TableHead>
             )}
@@ -71,7 +74,7 @@ export function CatalogTable<T extends { id: number }>({ columns, rows, loading,
           {loading && rows.length === 0
             ? Array.from({ length: 5 }, (_, i) => (
                 <TableRow key={i}>
-                  <TableCell colSpan={columns.length + 2}>
+                  <TableCell colSpan={columns.length + (actions ? 2 : 1)}>
                     <Skeleton className="h-6 w-full" />
                   </TableCell>
                 </TableRow>
@@ -80,12 +83,14 @@ export function CatalogTable<T extends { id: number }>({ columns, rows, loading,
                 <motion.tr
                   key={row.id}
                   data-slot="table-row"
-                  initial={{ opacity: 0 }}
+                  initial={reducedMotion ? false : { opacity: 0 }}
                   animate={{ opacity: loading ? 0.6 : 1 }}
-                  transition={{ duration: 0.2, delay: Math.min(i, 10) * 0.015 }}
-                  className="border-b transition-colors hover:bg-muted/50 print:break-inside-avoid"
+                  transition={reducedMotion ? { duration: 0 } : { duration: 0.2, delay: Math.min(i, 6) * 0.02 }}
+                  className="border-b print:break-inside-avoid"
                 >
-                  <TableCell className="font-medium text-muted-foreground tabular-nums">{row.id}</TableCell>
+                  <TableCell className="tabular-nums">
+                    <span className="catalog-record-id">{row.id}</span>
+                  </TableCell>
                   {columns.map((c) => (
                     <TableCell key={c.header} className={cn('whitespace-normal', c.className)}>
                       {c.cell(row)}
@@ -93,7 +98,7 @@ export function CatalogTable<T extends { id: number }>({ columns, rows, loading,
                   ))}
                   {actions && (
                     <TableCell className="text-right print:hidden">
-                      <div className="flex justify-end gap-1">{actions(row)}</div>
+                      <div className="catalog-row-actions flex justify-end gap-1.5">{actions(row)}</div>
                     </TableCell>
                   )}
                 </motion.tr>

@@ -48,12 +48,16 @@ export function AppShell() {
   return (
     <SidebarProvider>
       <Sidebar collapsible="icon" className="print:hidden">
-        <SidebarHeader>
-          <NavLink to="/" className="flex items-center gap-2 rounded-lg p-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <img src="/isotipo.svg" alt="" className="size-9 shrink-0" />
-            <span className="flex flex-col leading-tight group-data-[collapsible=icon]:hidden">
-              <span className="font-heading text-lg">El Zarape</span>
-              <span className="text-xs text-sidebar-foreground/75">Gestión</span>
+        <SidebarHeader className="border-b border-sidebar-border group-data-[collapsible=icon]:px-1.5">
+          <NavLink
+            to="/"
+            aria-label="El Zarape · Gestión"
+            className="flex items-center gap-2 rounded-lg px-2 py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+          >
+            <img src="/isotipo.svg" alt="" width={64} height={64} className="size-16 shrink-0 group-data-[collapsible=icon]:size-8" />
+            <span className="flex flex-col gap-1 group-data-[collapsible=icon]:hidden">
+              <span className="font-heading text-2xl leading-none whitespace-nowrap">El Zarape</span>
+              <span className="text-sm font-semibold leading-tight text-maiz">Gestión</span>
             </span>
           </NavLink>
         </SidebarHeader>
@@ -108,11 +112,15 @@ export function AppShell() {
       <SidebarInset className="print:m-0 print:shadow-none">
         <header className="flex h-14 items-center gap-2 border-b px-4 print:hidden">
           <SidebarTrigger className="-ml-1" />
-          <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-5" />
-          <p className="flex-1 text-sm text-muted-foreground">Sabor mexicano a tu ritmo.</p>
-          <p className="text-sm">
+          <Separator orientation="vertical" className="mr-2 hidden data-[orientation=vertical]:h-5 md:block" />
+          <p className="hidden flex-1 text-sm text-muted-foreground md:block">Sabor mexicano a tu ritmo.</p>
+          <NavLink to="/" className="flex min-w-0 flex-1 items-center gap-1.5 rounded-sm focus-visible:outline-2 focus-visible:outline-ring md:hidden">
+            <img src="/isotipo.svg" alt="" width={40} height={40} className="size-10 shrink-0" />
+            <span className="font-heading text-lg leading-tight">El Zarape</span>
+          </NavLink>
+          <p className="hidden text-sm min-[420px]:block">
             <span className="font-semibold">{employee?.username}</span>
-            <span className="text-muted-foreground"> · Administrador</span>
+            <span className="hidden text-muted-foreground md:inline"> · Administrador</span>
           </p>
           <Button variant="ghost" size="sm" onClick={logout} className="md:hidden">
             Salir
