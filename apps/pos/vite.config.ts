@@ -22,8 +22,8 @@ export default defineConfig({
     // Usa el código fuente de @zarape/shared sin tener que compilarlo antes
     conditions: ['@zarape/source', ...defaultClientConditions],
   },
-  server: { port: 5174, strictPort: true, proxy: apiProxy },
-  preview: { port: 4174, strictPort: true, proxy: apiProxy },
+  server: { host: true, allowedHosts: true, port: 5174, strictPort: true, proxy: apiProxy },
+  preview: { host: true, allowedHosts: true, port: 4174, strictPort: true, proxy: apiProxy },
   plugins: [
     react(),
     tailwindcss(),
