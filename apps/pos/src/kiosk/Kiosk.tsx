@@ -7,8 +7,9 @@ import { cn } from '@zarape/ui/lib/utils';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { formatPrice } from '@/lib/format';
-import type { Branch, Menu, Order, OrderPayment } from '@/lib/types';
-import { saveBranchId, storedBranchId } from './branch';
+import { BranchPicker } from '@/components/BranchPicker';
+import { storedBranchId } from '@/lib/branch';
+import type { Menu, Order, OrderPayment } from '@/lib/types';
 import { MenuBoard } from './MenuBoard';
 import { OrderDone } from './OrderDone';
 import { PayDialog } from './PayDialog';
@@ -25,7 +26,6 @@ const SECTIONS: { type: ProductType; key: keyof Menu; label: string; icon: Icon 
 /** Módulo II: kiosko de autoservicio, sin registro (RF07–RF09, RF12). */
 export function Kiosk() {
   const [branchId, setBranchId] = useState(storedBranchId);
-  const [branches, setBranches] = useState<Branch[] | null>(null);
   const [menu, setMenu] = useState<Menu | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [section, setSection] = useState<ProductType>('FOOD');
@@ -37,9 +37,10 @@ export function Kiosk() {
   const pending = useRef<{ qrToken: string; lines: typeof comanda.lines } | null>(null);
 
   useEffect(() => {
-    const failed = (error: unknown) => setLoadError(error instanceof ApiError ? error.message : 'Algo salió mal.');
-    if (branchId === null) api<Branch[]>('GET', '/menu/branches').then(setBranches, failed);
-    else api<Menu>('GET', '/menu').then(setMenu, failed);
+    if (branchId === null) return;
+    api<Menu>('GET', '/menu').then(setMenu, (error: unknown) =>
+      setLoadError(error instanceof ApiError ? error.message : 'Algo salió mal.'),
+    );
   }, [branchId]);
 
   async function pay(card: CardInput): Promise<string | null> {
@@ -84,34 +85,7 @@ export function Kiosk() {
     );
   }
 
-  if (branchId === null) {
-    return (
-      <main className="mx-auto flex min-h-svh max-w-xl flex-col justify-center gap-6 p-6">
-        <h1 className="font-heading text-[40px]/11">¿En qué sucursal está esta tableta?</h1>
-        {branches === null ? (
-          <Skeleton className="h-40 w-full" />
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {branches.map((branch) => (
-              <li key={branch.id}>
-                <Button
-                  variant="outline"
-                  className="h-auto min-h-14 w-full flex-col items-start gap-0 py-3 text-left whitespace-normal"
-                  onClick={() => {
-                    saveBranchId(branch.id);
-                    setBranchId(branch.id);
-                  }}
-                >
-                  <span className="font-heading text-xl">{branch.name}</span>
-                  <span className="font-normal">{branch.address}</span>
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </main>
-    );
-  }
+  if (branchId === null) return <BranchPicker onPick={setBranchId} />;
 
   const current = SECTIONS.find((item) => item.type === section)!;
 

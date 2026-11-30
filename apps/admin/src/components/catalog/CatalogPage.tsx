@@ -8,9 +8,9 @@ interface Props {
   title: string;
   description: string;
   icon: Icon;
-  /** Texto del botón de alta ("Agregar sucursal"). */
-  addLabel: string;
-  onAdd: () => void;
+  /** Texto del botón de alta ("Agregar sucursal"). Las consultas (comandas, pagos) no lo llevan. */
+  addLabel?: string;
+  onAdd?: () => void;
   /** Campos de búsqueda (van dentro de un form; Buscar hace submit). */
   filters: ReactNode;
   onSearch: () => void;
@@ -74,10 +74,12 @@ export function CatalogPage(props: Props) {
             <PrinterIcon data-icon="inline-start" />
             Imprimir resultados
           </Button>
-          <Button size="lg" onClick={props.onAdd}>
-            <PlusIcon data-icon="inline-start" weight="bold" />
-            {props.addLabel}
-          </Button>
+          {props.onAdd && (
+            <Button size="lg" onClick={props.onAdd}>
+              <PlusIcon data-icon="inline-start" weight="bold" />
+              {props.addLabel}
+            </Button>
+          )}
         </div>
       </div>
 

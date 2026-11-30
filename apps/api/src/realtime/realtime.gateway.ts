@@ -10,6 +10,7 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import type { Server, Socket } from 'socket.io';
+import { Public } from '../auth/decorators.js';
 import type { EmployeeSession } from '../auth/session.js';
 import type { OrderStatus } from '../generated/prisma/enums.js';
 
@@ -55,7 +56,11 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     this.logger.debug(`Desconectado: ${client.id}`);
   }
 
-  /** El cliente pide entrar a una sala. Responde `{ ok }` como acuse. */
+  /**
+   * El cliente pide entrar a una sala. Responde `{ ok }` como acuse.
+   * `@Public()`: el guard global de JWT lee cabeceras HTTP; aquí la sala de cocina revisa el token del handshake.
+   */
+  @Public()
   @SubscribeMessage('join')
   async join(@ConnectedSocket() client: Socket, @MessageBody() body: JoinRequest): Promise<{ ok: boolean }> {
     const room = await this.roomFor(client, body ?? {});

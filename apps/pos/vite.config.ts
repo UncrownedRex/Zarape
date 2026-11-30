@@ -6,10 +6,11 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 const root = resolve(import.meta.dirname, '../..');
 
-/** En desarrollo y preview, /api y /photos van a la API local (mismo origen, sin CORS). */
+/** En desarrollo y preview, /api, /photos y el socket van a la API local (mismo origen, sin CORS). */
 const apiProxy = {
   '/api': 'http://localhost:3000',
   '/photos': 'http://localhost:3000',
+  '/socket.io': { target: 'http://localhost:3000', ws: true },
 };
 
 // https://vite.dev/config/
@@ -21,8 +22,8 @@ export default defineConfig({
     // Usa el código fuente de @zarape/shared sin tener que compilarlo antes
     conditions: ['@zarape/source', ...defaultClientConditions],
   },
-  server: { port: 5174, strictPort: true, proxy: apiProxy },
-  preview: { port: 4174, strictPort: true, proxy: apiProxy },
+  server: { host: true, allowedHosts: true, port: 5174, strictPort: true, proxy: apiProxy },
+  preview: { host: true, allowedHosts: true, port: 4174, strictPort: true, proxy: apiProxy },
   plugins: [
     react(),
     tailwindcss(),
@@ -41,6 +42,12 @@ export default defineConfig({
         display: 'standalone',
         theme_color: '#12402E',
         background_color: '#12402E',
+        // Cada tableta abre directo en su pantalla
+        shortcuts: [
+          { name: 'Cocina', url: '/kitchen' },
+          { name: 'Turnos', url: '/tickets' },
+          { name: 'Ventanilla', url: '/pickup' },
+        ],
         // PNG para instalar (Chrome los pide en 192 y 512); el SVG queda para pantallas grandes
         icons: [
           { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
@@ -53,7 +60,7 @@ export default defineConfig({
       workbox: {
         // Shell de la app y fuentes autoalojadas (subconjuntos latinos) para abrir sin conexión
         globPatterns: ['**/*.{js,css,html,svg,png}', '**/*latin*.woff2'],
-        navigateFallbackDenylist: [/^\/api\//, /^\/photos\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/photos\//, /^\/socket\.io\//],
         runtimeCaching: [
           {
             // Menú y sucursales: se ven sin conexión y se actualizan en segundo plano

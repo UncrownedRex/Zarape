@@ -1,4 +1,16 @@
-import { CoffeeIcon, ForkKnifeIcon, type Icon, PackageIcon, StorefrontIcon, TagIcon, UsersIcon } from '@phosphor-icons/react';
+import {
+  ChartBarIcon,
+  CoffeeIcon,
+  CreditCardIcon,
+  ForkKnifeIcon,
+  type Icon,
+  MegaphoneIcon,
+  PackageIcon,
+  ReceiptIcon,
+  StorefrontIcon,
+  TagIcon,
+  UsersIcon,
+} from '@phosphor-icons/react';
 
 export interface MenuItem {
   path: string;
@@ -19,4 +31,12 @@ export const CATALOG_MENU: MenuItem[] = [
 /** Catálogos de apoyo que usan los de arriba. */
 export const SUPPORT_MENU: MenuItem[] = [
   { path: '/categories', label: 'Categorías', description: 'Cómo se agrupa el menú.', icon: TagIcon },
+];
+
+/** Venta y distribución: dashboard, consultas de comandas y pagos (RDF1002, RDF130102) y gasto de mercadeo. */
+export const SALES_MENU: MenuItem[] = [
+  { path: '/dashboard', label: 'Dashboard', description: 'Ventas, canales, productos y tiempos.', icon: ChartBarIcon },
+  { path: '/orders', label: 'Comandas', description: 'Por rango de días o de total, con su detalle.', icon: ReceiptIcon },
+  { path: '/payments', label: 'Pagos', description: 'Por rango de fechas o de cantidad.', icon: CreditCardIcon },
+  { path: '/marketing', label: 'Mercadeo', description: 'Lo que se invierte en cada campaña.', icon: MegaphoneIcon },
 ];

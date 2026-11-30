@@ -13,8 +13,13 @@ const Employees = lazy(() => import('@/pages/Employees').then((m) => ({ default:
 const Categories = lazy(() => import('@/pages/Categories').then((m) => ({ default: m.Categories })));
 const Products = lazy(() => import('@/pages/Products').then((m) => ({ default: m.Products })));
 const Combos = lazy(() => import('@/pages/Combos').then((m) => ({ default: m.Combos })));
+const Dashboard = lazy(() => import('@/pages/Dashboard').then((m) => ({ default: m.Dashboard })));
+const Orders = lazy(() => import('@/pages/Orders').then((m) => ({ default: m.Orders })));
+const OrderDetail = lazy(() => import('@/pages/OrderDetail').then((m) => ({ default: m.OrderDetail })));
+const Payments = lazy(() => import('@/pages/Payments').then((m) => ({ default: m.Payments })));
+const Marketing = lazy(() => import('@/pages/Marketing').then((m) => ({ default: m.Marketing })));
 
-/** Módulo I (intranet): todo el menú de gestión es solo para ADMIN (RF01). */
+/** Módulo I (intranet): catálogos, consultas de venta y dashboard; todo es solo para ADMIN (RF01). */
 export function App() {
   return (
     <Suspense fallback={<Loading />}>
@@ -29,6 +34,11 @@ export function App() {
             <Route path="foods" element={<Products key="FOOD" type="FOOD" />} />
             <Route path="drinks" element={<Products key="DRINK" type="DRINK" />} />
             <Route path="combos" element={<Combos />} />
+            <Route path="dashboard" element={<Dashboard />} />
+            <Route path="orders" element={<Orders />} />
+            <Route path="orders/:id" element={<OrderDetail />} />
+            <Route path="payments" element={<Payments />} />
+            <Route path="marketing" element={<Marketing />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Route>

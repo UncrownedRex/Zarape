@@ -10,7 +10,9 @@ import {
   IsNumber,
   IsOptional,
   IsPositive,
+  IsString,
   Matches,
+  MaxLength,
   Max,
   Min,
   ValidateNested,
@@ -66,6 +68,55 @@ export class CreateOrderDto {
   @ValidateNested()
   @Type(() => CardDto)
   card: CardDto;
+}
+
+/**
+ * RF19: pedido del drive thru. Se paga con la tarjeta guardada del perfil (solo pide el CVV)
+ * o con otra tarjeta completa.
+ */
+export class CreateDriveThruOrderDto {
+  @ApiProperty({ example: 1 })
+  @Type(() => Number)
+  @IsInt({ message: 'Elige una sucursal.' })
+  @IsPositive({ message: 'Elige una sucursal.' })
+  branchId: number;
+
+  @ApiProperty({ type: [OrderItemInputDto] })
+  @IsArray()
+  @ArrayMinSize(1, { message: 'Tu pedido está vacío.' })
+  @ArrayMaxSize(50, { message: 'Tu pedido tiene demasiados productos.' })
+  @ValidateNested({ each: true })
+  @Type(() => OrderItemInputDto)
+  items: OrderItemInputDto[];
+
+  @ApiPropertyOptional({ example: '123', description: 'CVV de la tarjeta guardada. No se guarda.' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{3,4}$/, { message: 'Revisa el CVV.' })
+  cvv?: string;
+
+  @ApiPropertyOptional({ type: CardDto, description: 'Otra tarjeta, completa. Si viene, se usa en lugar de la guardada.' })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => CardDto)
+  card?: CardDto;
+}
+
+/** Satisfacción del cliente con un pedido entregado. */
+export class RateOrderDto {
+  @ApiProperty({ example: 5, minimum: 1, maximum: 5 })
+  @Type(() => Number)
+  @IsInt({ message: 'Elige de 1 a 5 estrellas.' })
+  @Min(1, { message: 'Elige de 1 a 5 estrellas.' })
+  @Max(5, { message: 'Elige de 1 a 5 estrellas.' })
+  stars: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Trim()
+  @IsString()
+  @MaxLength(300, { message: 'El comentario lleva máximo 300 caracteres.' })
+  comment?: string;
 }
 
 /** Reintento de pago de una comanda que quedó pendiente. */
@@ -151,6 +202,17 @@ export class OrderItemDto {
   @ApiProperty() lineTotal: number;
 }
 
+export class OrderBranchDto {
+  @ApiProperty() id: number;
+  @ApiProperty() name: string;
+  @ApiProperty() address: string;
+}
+
+export class OrderRatingDto {
+  @ApiProperty() stars: number;
+  @ApiProperty({ nullable: true }) comment: string | null;
+}
+
 /** RF10: comanda. */
 export class OrderDto {
   @ApiProperty() id: number;
@@ -159,6 +221,10 @@ export class OrderDto {
   @ApiProperty({ enum: Channel }) channel: Channel;
   @ApiProperty({ enum: OrderStatus }) status: OrderStatus;
   @ApiProperty() branchId: number;
+  @ApiProperty({ type: OrderBranchDto }) branch: OrderBranchDto;
+  @ApiProperty({ nullable: true, description: 'Nombre del cliente (drive thru), para entregar en ventanilla.' })
+  customerName: string | null;
+  @ApiProperty({ nullable: true, type: OrderRatingDto }) rating: OrderRatingDto | null;
   @ApiProperty() subtotal: number;
   @ApiProperty({ description: 'IVA.' }) tax: number;
   @ApiProperty({ description: 'Total a pagar.' }) total: number;

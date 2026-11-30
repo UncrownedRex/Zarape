@@ -3,7 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import type { Request } from 'express';
 import { IS_PUBLIC_KEY } from './decorators.js';
-import type { EmployeeSession } from './session.js';
+import type { Session } from './session.js';
 
 /** Guard global: toda ruta exige un JWT válido salvo las marcadas con @Public(). */
 @Injectable()
@@ -20,12 +20,12 @@ export class JwtGuard implements CanActivate {
     ]);
     if (isPublic) return true;
 
-    const request = context.switchToHttp().getRequest<Request & { session?: EmployeeSession }>();
+    const request = context.switchToHttp().getRequest<Request & { session?: Session }>();
     const [scheme, token] = request.headers.authorization?.split(' ') ?? [];
     if (scheme !== 'Bearer' || !token) throw new UnauthorizedException('Inicia sesión para continuar.');
 
     try {
-      request.session = await this.jwt.verifyAsync<EmployeeSession>(token);
+      request.session = await this.jwt.verifyAsync<Session>(token);
     } catch {
       throw new UnauthorizedException('Tu sesión expiró. Vuelve a entrar.');
     }

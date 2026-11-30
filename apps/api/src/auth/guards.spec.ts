@@ -2,10 +2,10 @@ import { type ExecutionContext, ForbiddenException, UnauthorizedException } from
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { describe, expect, it } from 'vitest';
-import { IS_PUBLIC_KEY, ROLES_KEY } from './decorators.js';
+import { CUSTOMER_KEY, IS_PUBLIC_KEY, ROLES_KEY } from './decorators.js';
 import { JwtGuard } from './jwt.guard.js';
 import { RolesGuard } from './roles.guard.js';
-import type { EmployeeSession } from './session.js';
+import type { CustomerSession, EmployeeSession } from './session.js';
 
 const jwt = new JwtService({ secret: 'test-secret' });
 
@@ -21,6 +21,8 @@ function context(request: object, metadata: Record<string, unknown> = {}): [Exec
 }
 
 const session = (role: EmployeeSession['role']): EmployeeSession => ({ sub: 1, username: 'ana', role, kind: 'EMPLOYEE' });
+
+const customer: CustomerSession = { sub: 7, username: 'ana', kind: 'CUSTOMER' };
 
 describe('JwtGuard', () => {
   it('deja pasar rutas @Public() sin token', async () => {
@@ -62,5 +64,24 @@ describe('RolesGuard', () => {
   it('KITCHEN no entra a los catálogos', () => {
     const [ctx, reflector] = context({ session: session('KITCHEN') }, { [ROLES_KEY]: ['ADMIN'] });
     expect(() => new RolesGuard(reflector).canActivate(ctx)).toThrow(ForbiddenException);
+  });
+
+  it('el cliente del drive thru no entra a rutas de empleados, tengan o no @Roles()', () => {
+    const [plain, plainReflector] = context({ session: customer });
+    expect(() => new RolesGuard(plainReflector).canActivate(plain)).toThrow(ForbiddenException);
+    const [admin, adminReflector] = context({ session: customer }, { [ROLES_KEY]: ['ADMIN'] });
+    expect(() => new RolesGuard(adminReflector).canActivate(admin)).toThrow(ForbiddenException);
+  });
+
+  it('@CustomerOnly() deja pasar al cliente y no al empleado', () => {
+    const [mine, mineReflector] = context({ session: customer }, { [CUSTOMER_KEY]: true });
+    expect(new RolesGuard(mineReflector).canActivate(mine)).toBe(true);
+    const [staff, staffReflector] = context({ session: session('ADMIN') }, { [CUSTOMER_KEY]: true });
+    expect(() => new RolesGuard(staffReflector).canActivate(staff)).toThrow(ForbiddenException);
+  });
+
+  it('las rutas @Public() pasan sin sesión', () => {
+    const [ctx, reflector] = context({}, { [IS_PUBLIC_KEY]: true });
+    expect(new RolesGuard(reflector).canActivate(ctx)).toBe(true);
   });
 });

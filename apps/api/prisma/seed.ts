@@ -1,12 +1,12 @@
 /**
- * Datos de prueba del Módulo I: categorías, menú y combos del plan de mercadeo (sección 7,
- * tablas 13 y 14), sucursales de muestra en León y dos empleados.
+ * Datos de prueba: categorías, menú y combos del plan de mercadeo (sección 7, tablas 13 y 14),
+ * sucursales de muestra en León, dos empleados, un cliente del drive thru y un gasto de mercadeo.
  *
  * Se puede correr varias veces: solo agrega lo que falta y no cambia precios ya editados.
  * Uso: pnpm --filter @zarape/api db:seed
  *
- * Contraseñas: SEED_ADMIN_PASSWORD y SEED_KITCHEN_PASSWORD (si no se dan, se generan
- * de 12 caracteres y se imprimen una sola vez). Solo aplican al crear el empleado.
+ * Contraseñas: SEED_ADMIN_PASSWORD, SEED_KITCHEN_PASSWORD y SEED_CUSTOMER_PASSWORD (si no se dan,
+ * se generan de 12 caracteres y se imprimen una sola vez). Solo aplican al crear al usuario.
  */
 import 'dotenv/config';
 import { pgAdapter } from '../src/prisma/pg-adapter.js';
@@ -88,8 +88,43 @@ async function employee(username: string, role: Role, envVar: string): Promise<v
   );
 }
 
-async function main(): Promise<void> {
-  const categoryIds = new Map<string, number>();
+/** Cliente de prueba del drive thru (RF17), con la tarjeta de prueba que siempre se aprueba. */
+async function customer(): Promise<void> {
+  const username = 'cliente';
+  if (await prisma.customer.findUnique({ where: { username } })) return;
+  const given = process.env['SEED_CUSTOMER_PASSWORD'];
+  const password = given || generatePassword();
+  await prisma.customer.create({
+    data: {
+      username,
+      passwordHash: await bcrypt.hash(password, 10),
+      firstName: 'Ana',
+      lastName: 'López Ramírez',
+      phone: '4771234567',
+      paymentMethod: {
+        create: {
+          holderName: 'Ana López Ramírez',
+          brand: 'VISA',
+          last4: '4242',
+          expMonth: 12,
+          expYear: 2030,
+          streetAddress: 'Blvd. Adolfo López Mateos 1234',
+          neighborhood: 'Centro',
+          city: 'León',
+          state: 'Guanajuato',
+          postalCode: '37000',
+        },
+      },
+    },
+  });
+  console.log(
+    given
+      ? `Cliente ${username} creado con la contraseña de SEED_CUSTOMER_PASSWORD.`
+      : `Cliente ${username} creado. Contraseña (guárdala, no se vuelve a mostrar): ${password}`,
+  );
+}
+
+async function main(): Promise<void> {  const categoryIds = new Map<string, number>();
   for (const c of CATEGORIES) categoryIds.set(`${c.type}:${c.name}`, await category(c.name, c.type));
 
   const foodIds = new Map<string, number>();
@@ -129,6 +164,16 @@ async function main(): Promise<void> {
 
   await employee('admin', 'ADMIN', 'SEED_ADMIN_PASSWORD');
   await employee('cocina', 'KITCHEN', 'SEED_KITCHEN_PASSWORD');
+  await customer();
+
+  if ((await prisma.marketingExpense.count()) === 0) {
+    const today = new Date(new Date().toISOString().slice(0, 10));
+    const monthStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
+    const monthEnd = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 0));
+    await prisma.marketingExpense.create({
+      data: { campaign: 'Combo de la semana', channel: 'Redes sociales', amount: 1500, startDate: monthStart, endDate: monthEnd },
+    });
+  }
 
   console.log(
     `Seed listo: ${CATEGORIES.length} categorías, ${FOODS.length} alimentos, ${DRINKS.length} bebidas, ` +
