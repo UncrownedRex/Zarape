@@ -47,6 +47,7 @@ Ejemplo: `2026-11-08-001-inicializacion.md`
 
 | Fecha | Entrada | Resumen |
 |---|---|---|
+| 2026-12-01 | [001-fotos-reales](2026-12-01-001-fotos-reales.md) | Fotos reales (webp 4:3) para los 9 alimentos, 4 bebidas, 4 combos y 3 sucursales; el seed reemplaza los dibujos de muestra en BD existentes. |
 | 2026-11-28 | [002-marca-y-tablas-gestion](2026-11-28-002-marca-y-tablas-gestion.md) | Marca más visible en la cabecera de Gestión y estilo Lotería para las tablas. |
 | 2026-11-25 | [001-vite-port-forwarding](2026-11-25-001-vite-port-forwarding.md) | `host: true` y `allowedHosts: true` en Vite para usar reenvío de puertos de VS Code y red local. |
 | 2026-11-16 | [012-lighthouse-admin-pos](2026-11-16-012-lighthouse-admin-pos.md) | Lighthouse de gestión y del pos en local: 100 en rendimiento y en accesibilidad. |

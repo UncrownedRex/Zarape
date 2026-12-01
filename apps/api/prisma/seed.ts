@@ -3,6 +3,8 @@
  * sucursales de muestra en León, dos empleados, un cliente del drive thru y un gasto de mercadeo.
  *
  * Se puede correr varias veces: solo agrega lo que falta y no cambia precios ya editados.
+ * Lo único que actualiza en registros existentes es la foto, y solo si todavía es un dibujo de
+ * muestra (`/photos/samples/*.svg`): así una BD vieja recibe las fotos reales sin pisar las subidas.
  * Uso: pnpm --filter @zarape/api db:seed
  *
  * Contraseñas: SEED_ADMIN_PASSWORD, SEED_KITCHEN_PASSWORD y SEED_CUSTOMER_PASSWORD (si no se dan,
@@ -17,12 +19,32 @@ import type { CategoryType, Role } from '../src/generated/prisma/enums.js';
 
 const prisma = new PrismaClient({ adapter: pgAdapter(process.env['DATABASE_URL']) });
 
-const PHOTO = {
-  dish: '/photos/samples/dish.svg',
-  drink: '/photos/samples/drink.svg',
-  combo: '/photos/samples/combo.svg',
-  branch: '/photos/samples/branch.svg',
+/** Foto real de cada registro (archivos en public/photos/samples, 960×720 webp). */
+const PHOTO: Record<string, string> = {
+  'Chilaquiles rojos o verdes con pollo': 'chilaquiles',
+  'Enchiladas suizas': 'enchiladas-suizas',
+  'Huevos al gusto con frijoles': 'huevos-frijoles',
+  Molletes: 'molletes',
+  'Ensalada de la casa': 'ensalada-casa',
+  'Sándwich club': 'sandwich-club',
+  'Torta de milanesa': 'torta-milanesa',
+  'Flan napolitano': 'flan',
+  'Plato de fruta de temporada': 'fruta',
+  'Café americano': 'cafe-americano',
+  'Jugo de naranja natural': 'jugo-naranja',
+  'Agua fresca': 'agua-fresca',
+  Refresco: 'refresco',
+  'Combo Zarape': 'combo-zarape',
+  'Combo Ligero': 'combo-ligero',
+  'Combo Club': 'combo-club',
+  'Combo Tradicional': 'combo-tradicional',
+  Centro: 'sucursal-centro',
+  Campestre: 'sucursal-campestre',
+  'Torres Landa': 'sucursal-torres-landa',
 };
+const photo = (name: string): string => `/photos/samples/${PHOTO[name]}.webp`;
+/** Las fotos de muestra viejas (dibujos SVG) se reemplazan; las subidas desde el admin no. */
+const PLACEHOLDER = { photoUrl: { startsWith: '/photos/samples/', endsWith: '.svg' } };
 
 const CATEGORIES: { name: string; type: CategoryType }[] = [
   { name: 'Platillos', type: 'FOOD' },
@@ -131,7 +153,8 @@ async function main(): Promise<void> {  const categoryIds = new Map<string, numb
   for (const { category: cat, ...f } of FOODS) {
     const row =
       (await prisma.food.findFirst({ where: { name: f.name } })) ??
-      (await prisma.food.create({ data: { ...f, photoUrl: PHOTO.dish, categoryId: categoryIds.get(`FOOD:${cat}`)! } }));
+      (await prisma.food.create({ data: { ...f, photoUrl: photo(f.name), categoryId: categoryIds.get(`FOOD:${cat}`)! } }));
+    await prisma.food.updateMany({ where: { id: row.id, ...PLACEHOLDER }, data: { photoUrl: photo(f.name) } });
     foodIds.set(f.name, row.id);
   }
 
@@ -139,18 +162,20 @@ async function main(): Promise<void> {  const categoryIds = new Map<string, numb
   for (const { category: cat, ...d } of DRINKS) {
     const row =
       (await prisma.drink.findFirst({ where: { name: d.name } })) ??
-      (await prisma.drink.create({ data: { ...d, photoUrl: PHOTO.drink, categoryId: categoryIds.get(`DRINK:${cat}`)! } }));
+      (await prisma.drink.create({ data: { ...d, photoUrl: photo(d.name), categoryId: categoryIds.get(`DRINK:${cat}`)! } }));
+    await prisma.drink.updateMany({ where: { id: row.id, ...PLACEHOLDER }, data: { photoUrl: photo(d.name) } });
     drinkIds.set(d.name, row.id);
   }
 
   for (const combo of COMBOS) {
+    await prisma.combo.updateMany({ where: { name: combo.name, ...PLACEHOLDER }, data: { photoUrl: photo(combo.name) } });
     if (await prisma.combo.findFirst({ where: { name: combo.name } })) continue;
     await prisma.combo.create({
       data: {
         name: combo.name,
         description: combo.description,
         price: combo.price,
-        photoUrl: PHOTO.combo,
+        photoUrl: photo(combo.name),
         foods: { create: combo.foods.map((n) => ({ foodId: foodIds.get(n)!, quantity: 1 })) },
         drinks: { create: combo.drinks.map((n) => ({ drinkId: drinkIds.get(n)!, quantity: 1 })) },
       },
@@ -158,8 +183,9 @@ async function main(): Promise<void> {  const categoryIds = new Map<string, numb
   }
 
   for (const b of BRANCHES) {
+    await prisma.branch.updateMany({ where: { name: b.name, ...PLACEHOLDER }, data: { photoUrl: photo(b.name) } });
     if (await prisma.branch.findFirst({ where: { name: b.name } })) continue;
-    await prisma.branch.create({ data: { ...b, photoUrl: PHOTO.branch } });
+    await prisma.branch.create({ data: { ...b, photoUrl: photo(b.name) } });
   }
 
   await employee('admin', 'ADMIN', 'SEED_ADMIN_PASSWORD');
