@@ -1,13 +1,16 @@
 import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Public, Roles } from '../auth/decorators.js';
+import { CurrentSession, CustomerOnly, Public, Roles } from '../auth/decorators.js';
+import type { CustomerSession } from '../auth/session.js';
 import {
   ChangeStatusDto,
+  CreateDriveThruOrderDto,
   CreateOrderDto,
   OrderDto,
   OrderPaymentDto,
   OrderQueryDto,
   PayOrderDto,
+  RateOrderDto,
   TicketsDto,
   TicketsQueryDto,
 } from './dto.js';
@@ -53,6 +56,41 @@ export class OrdersController {
   @ApiOkResponse({ type: OrderPaymentDto })
   pay(@Param('qrToken', ParseUUIDPipe) qrToken: string, @Body() dto: PayOrderDto): Promise<OrderPaymentDto> {
     return this.orders.pay(qrToken, dto.card);
+  }
+
+  @CustomerOnly()
+  @Post('drive-thru')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Pedido del drive thru, pagado con la tarjeta guardada o con otra (RF19)' })
+  @ApiOkResponse({ type: OrderPaymentDto })
+  createDriveThru(
+    @CurrentSession() session: CustomerSession,
+    @Body() dto: CreateDriveThruOrderDto,
+  ): Promise<OrderPaymentDto> {
+    return this.orders.createDriveThru(session.sub, dto);
+  }
+
+  @CustomerOnly()
+  @Get('mine')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Pedidos del cliente, con detalle y token del QR (RF20)' })
+  @ApiOkResponse({ type: [OrderDto] })
+  mine(@CurrentSession() session: CustomerSession): Promise<OrderDto[]> {
+    return this.orders.mine(session.sub);
+  }
+
+  @CustomerOnly()
+  @Post('mine/:id/rating')
+  @HttpCode(200)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Calificar un pedido entregado (1 a 5 estrellas)' })
+  @ApiOkResponse({ type: OrderDto })
+  rate(
+    @CurrentSession() session: CustomerSession,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: RateOrderDto,
+  ): Promise<OrderDto> {
+    return this.orders.rate(session.sub, id, dto);
   }
 
   @Get()

@@ -211,6 +211,8 @@ model Customer {
   lastName     String  @map("last_name")
   phone        String
   status       Status  @default(ACTIVE)
+  /// Alta del cliente: de aquí salen los clientes nuevos del dashboard.
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   paymentMethod PaymentMethod?
   orders        Order[]

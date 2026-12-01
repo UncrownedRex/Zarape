@@ -48,6 +48,17 @@ Ejemplo: `2026-11-08-001-inicializacion.md`
 | Fecha | Entrada | Resumen |
 |---|---|---|
 | 2026-11-28 | [002-marca-y-tablas-gestion](2026-11-28-002-marca-y-tablas-gestion.md) | Marca más visible en la cabecera de Gestión y estilo Lotería para las tablas. |
+| 2026-11-25 | [001-vite-port-forwarding](2026-11-25-001-vite-port-forwarding.md) | `host: true` y `allowedHosts: true` en Vite para usar reenvío de puertos de VS Code y red local. |
+| 2026-11-16 | [012-lighthouse-admin-pos](2026-11-16-012-lighthouse-admin-pos.md) | Lighthouse de gestión y del pos en local: 100 en rendimiento y en accesibilidad. |
+| 2026-11-16 | [011-lighthouse-drive-thru](2026-11-16-011-lighthouse-drive-thru.md) | Lighthouse del drive thru en local: rendimiento 96, accesibilidad 100. |
+| 2026-11-16 | [010-pruebas-navegador](2026-11-16-010-pruebas-navegador.md) | Recorrido automático en navegador del drive thru, cocina y ventanilla (lectura real del QR): todo pasa. |
+| 2026-11-16 | [009-pruebas](2026-11-16-009-pruebas.md) | `docs/pruebas.md` con los resultados de pruebas; unitarias del guard para la sesión del cliente. |
+| 2026-11-16 | [008-app-drive-thru](2026-11-16-008-app-drive-thru.md) | App del drive thru: login, registro, perfil, ordenar por sucursal cercana, pago, QR y seguimiento del pedido; seed con cliente y ventas de muestra. |
+| 2026-11-16 | [007-ventanilla](2026-11-16-007-ventanilla.md) | Ventanilla (`/pickup`) en `apps/pos`: lee el QR con la cámara y marca el pedido como entregado. |
+| 2026-11-16 | [006-admin-ventas-dashboard](2026-11-16-006-admin-ventas-dashboard.md) | Gestión: consulta e impresión de comandas, detalle y pagos, gastos de mercadeo y dashboard con gráficas. |
+| 2026-11-16 | [005-api-drive-thru-dashboard](2026-11-16-005-api-drive-thru-dashboard.md) | API del Módulo III (registro, login, perfil, pedido del drive thru, calificación) y del dashboard con gastos de mercadeo. |
+| 2026-11-16 | [004-cocina-y-turnos](2026-11-16-004-cocina-y-turnos.md) | Cocina (`/kitchen`) y pantalla de turnos (`/tickets`) en `apps/pos`: columnas por estado, aviso en vivo, campana y carta de "¡Lotería!". |
+| 2026-11-16 | [003-socket-join-publico](2026-11-16-003-socket-join-publico.md) | El `join` del socket ya responde: el guard global de JWT lo bloqueaba. Prueba e2e del socket. |
 | 2026-11-16 | [002-kiosko](2026-11-16-002-kiosko.md) | Kiosko en `apps/pos`: menú en cartas, comanda tipo ticket, pago simulado, turno con QR y menú disponible sin conexión. |
 | 2026-11-16 | [001-api-modulo-en-sitio](2026-11-16-001-api-modulo-en-sitio.md) | API del Módulo II: menú público, comanda con pago simulado y turno, cola de cocina, pantalla de turnos, búsqueda de comandas y pagos, avisos por socket. |
 | 2026-11-11 | [002-admin-tunel-vscode](2026-11-11-002-admin-tunel-vscode.md) | El dev server del admin acepta hosts `*.devtunnels.ms` para compartir por el túnel de VS Code. |

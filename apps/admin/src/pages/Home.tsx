@@ -4,7 +4,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from '@zarape/ui/compone
 import { motion } from 'motion/react';
 import { Link } from 'react-router';
 import { useAuth } from '@/auth/session';
-import { CATALOG_MENU, SUPPORT_MENU } from '@/components/menu';
+import { CATALOG_MENU, SALES_MENU, SUPPORT_MENU } from '@/components/menu';
 
 /** RDF0101: menú de gestión de catálogos. */
 export function Home() {
@@ -16,10 +16,10 @@ export function Home() {
         <h1 className="font-heading text-4xl">
           {greeting()}, {employee?.username}
         </h1>
-        <p className="text-muted-foreground">¿Qué catálogo quieres revisar hoy?</p>
+        <p className="text-muted-foreground">¿Qué quieres revisar hoy?</p>
       </div>
-      <nav aria-label="Catálogos" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {[...CATALOG_MENU, ...SUPPORT_MENU].map(({ path, label, description, icon: IconComponent }, i) => (
+      <nav aria-label="Secciones" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {[...SALES_MENU, ...CATALOG_MENU, ...SUPPORT_MENU].map(({ path, label, description, icon: IconComponent }, i) => (
           <motion.div
             key={path}
             initial={{ opacity: 0, y: 8 }}
